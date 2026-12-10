@@ -512,11 +512,11 @@
   // ================= GALLERY DATA =================
   // Images pulled from /images, named img1.jpg through img85.jpg.
   // 11 of them are "big" (2x2, featured with a title overlay); the rest are standard 1x1 tiles.
-  const total = 85;
+  const total = 88;
   
   // The 11 featured image numbers, sorted ascending
   // Changed img3 to img9 (removed 3, added 9)
-  const bigImageNumbers = [6, 9, 11, 16, 32, 39, 44, 53, 61, 73, 77];
+  const bigImageNumbers = [6, 9, 11, 16, 32, 39, 44, 53, 61, 73, 77, 86, 91];
 
   const featuredTitles = {
     6: "Nature's beauty",
@@ -529,7 +529,9 @@
     53: "Church between the clouds",
     61: "Droplet's inversion",
     73: "In middle of Bosphorus",
-    77: "Seagull"
+    77: "Seagull",
+    86: "Cinema",
+    91: "Autumn"
   };
   
   const imageInfo = {
@@ -609,7 +611,16 @@
     78: { country: "Turkey", year: 2026 },
     80: { country: "Turkey", year: 2026 },
     82: { country: "Turkey", year: 2026 },
-    83: { country: "Moldova", year: 2026 }
+    83: { country: "Moldova", year: 2026 },
+    87: { country: "Germany", year: 2026 },
+    88: { country: "Germany", year: 2026 },
+    89: { country: "Germany", year: 2026 },
+    90: { country: "Germany", year: 2026 },
+    92: { country: "Germany", year: 2026 },
+    93: { country: "Germany", year: 2026 },
+    94: { country: "Germany", year: 2026 },
+    95: { country: "Moldova", year: 2026 },
+    96: { country: "Moldova", year: 2026 },
   };
   
   const images = Array.from({ length: total }, (_, i) => {
