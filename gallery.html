@@ -6,6 +6,7 @@
 <title>Gallery</title>
 
 <script>
+  document.documentElement.classList.add('gallery-loading');
   if (localStorage.getItem('theme') === 'dark') {
     document.documentElement.classList.add('dark-mode');
   }
@@ -419,10 +420,85 @@
     transform: translateY(-3px);
     box-shadow: 0 12px 30px rgba(0,0,0,0.22);
   }
+
+  /* ================= GALLERY LOADER ================= */
+  html.gallery-loading, html.gallery-loading body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+  #gallery-loader { display: none; }
+  html.gallery-loading #gallery-loader, #gallery-loader.is-leaving {
+    display: grid;
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    place-items: center;
+    background: var(--bg-color, #fff);
+    color: var(--text-color, #222);
+    transition: opacity .35s cubic-bezier(.25,.46,.45,.94);
+    padding: 1.2rem;
+    box-sizing: border-box;
+  }
+  #gallery-loader.is-leaving { opacity: 0; pointer-events: none; }
+  .gallery-loader-panel {
+    width: min(100%, 420px);
+    box-sizing: border-box;
+    background: var(--card-bg, var(--bg-color));
+    border: 1px solid var(--accent, #aaa);
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    padding: clamp(1.3rem, 5vw, 2.5rem);
+    text-align: left;
+  }
+  .gallery-loader-kicker {
+    font-size: .78rem; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--link-color); font-weight: 700;
+  }
+  .gallery-loader-panel h2 {
+    font-family: var(--font-heading); font-size: 2.2em;
+    margin: .5rem 0; color: var(--text-color);
+  }
+  .gallery-loader-panel p { color: var(--link-color); font-size: .95rem; margin: 0 0 1.8rem; }
+  .gallery-loader-row { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; }
+  #gallery-load-percent { font: 700 1.5rem var(--font-heading); }
+  #gallery-load-count { font-size: .85rem; color: var(--link-color); }
+  .gallery-loader-track { height: 4px; border-radius: 4px; overflow: hidden; background: var(--accent); margin: .75rem 0 1.3rem; }
+  #gallery-load-fill { height: 100%; width: 0%; background: var(--text-color); border-radius: 4px; transition: width .3s cubic-bezier(.25,.46,.45,.94); }
+  .gallery-loader-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem .7rem; border-top: 1px solid var(--accent); padding-top: 1rem; margin: 0; }
+  .gallery-loader-stats dt { color: var(--link-color); font-size: .76rem; }
+  .gallery-loader-stats dd { margin: .25rem 0 0; font-size: .96rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #gallery-load-skip { margin-top: 1.3rem; padding: .7rem 1.4rem; border: 0; border-radius: 8px; background: var(--button-bg); color: var(--bg-color); font: 600 .9rem var(--font-heading); cursor: pointer; }
+  #gallery-load-skip:focus-visible { outline: 2px solid var(--text-color); outline-offset: 3px; }
+  .gallery-item { min-width: 0; min-height: 0; background: var(--card-bg); }
+  .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (prefers-reduced-motion: reduce) { #gallery-loader, #gallery-load-fill { transition: none !important; } }
 </style>
 </head>
 
 <body>
+
+<div id="gallery-loader" role="dialog" aria-modal="true" aria-labelledby="gallery-loader-title">
+  <div class="gallery-loader-panel">
+    <div class="gallery-loader-kicker">Photography / Portfolio</div>
+    <h2 id="gallery-loader-title">Gallery</h2>
+    <p id="gallery-load-status" role="status">Preparing photographs...</p>
+    <div class="gallery-loader-row">
+      <strong id="gallery-load-percent">0%</strong>
+      <span id="gallery-load-count">Preparing...</span>
+    </div>
+    <div class="gallery-loader-track" id="gallery-load-progress" role="progressbar" aria-label="Photographs processed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="gallery-load-fill"></div></div>
+    <dl class="gallery-loader-stats">
+      <div><dt>Average transfer speed</dt><dd id="gallery-load-speed">—</dd></div>
+      <div><dt>Estimated time remaining</dt><dd id="gallery-load-eta">Calculating...</dd></div>
+      <div><dt>Data transferred</dt><dd id="gallery-load-data">—</dd></div>
+      <div><dt>Elapsed time</dt><dd id="gallery-load-elapsed">0 s</dd></div>
+    </dl>
+    <button type="button" id="gallery-load-skip" hidden>Continue to gallery</button>
+  </div>
+</div>
+
 
 <header>
   <nav>
@@ -510,10 +586,10 @@
 <script src="script.js"></script>
 <script>
   // ================= GALLERY DATA =================
-  // Images pulled from /images, named img1.jpg through img85.jpg.
-  // 11 of them are "big" (2x2, featured with a title overlay); the rest are standard 1x1 tiles.
+  // Images are indexed by imageInfo; filenames may have gaps.
+  // 13 of them are "big" (2x2, featured with a title overlay); the rest are standard 1x1 tiles.
   
-  // The 11 featured image numbers, sorted ascending
+  // The 13 featured image numbers, sorted ascending
   // Changed img3 to img9 (removed 3, added 9)
   const bigImageNumbers = [6, 9, 11, 16, 32, 39, 44, 53, 61, 73, 77, 86, 91];
 
@@ -642,6 +718,75 @@ const images = imageNumbers.map(n => {
     };
 });
 
+
+  // ================= GALLERY LOADING =================
+  const loadingStart = performance.now();
+  const loader = document.getElementById('gallery-loader');
+  const loadUI = name => document.getElementById('gallery-load-' + name);
+  const blockedRegions = [...document.querySelectorAll('header, main, footer')];
+  blockedRegions.forEach(el => el.inert = true);
+  let settled = 0, failed = 0, transferred = 0, timed = 0;
+  let loaderClosed = false;
+  const totalImages = images.length;
+  const formatTime = seconds => seconds >= 60
+    ? `${Math.floor(seconds / 60)} min ${Math.ceil(seconds % 60)} s`
+    : `${Math.ceil(seconds)} s`;
+  const formatBytes = bytes => bytes >= 1e6
+    ? `${(bytes / 1e6).toFixed(2)} MB`
+    : `${(bytes / 1e3).toFixed(1)} kB`;
+  function refreshLoader() {
+    const elapsed = Math.max((performance.now() - loadingStart) / 1000, .001);
+    const percent = totalImages ? Math.floor(100 * settled / totalImages) : 100;
+    loadUI('percent').textContent = `${percent}%`;
+    loadUI('fill').style.width = `${percent}%`;
+    loadUI('progress').setAttribute('aria-valuenow', percent);
+    loadUI('count').textContent = `${settled} / ${totalImages} processed`;
+    loadUI('elapsed').textContent = formatTime(elapsed);
+    loadUI('data').textContent = timed ? formatBytes(transferred) : '—';
+    loadUI('speed').textContent = timed ? `${formatBytes(transferred / elapsed)}/s` : '—';
+    loadUI('eta').textContent = settled === totalImages ? '0 s' :
+      settled >= 3 && elapsed >= 1 ? `~${formatTime(elapsed * (totalImages - settled) / settled)}` : 'Calculating...';
+    if (failed) loadUI('status').textContent = `Loading photographs · ${failed} unavailable`;
+  }
+  function closeGalleryLoader() {
+    if (loaderClosed) return;
+    loaderClosed = true;
+    clearInterval(loaderTicker);
+    clearTimeout(skipTimer);
+    clearTimeout(loaderTimeout);
+    loader.classList.add('is-leaving');
+    document.documentElement.classList.remove('gallery-loading');
+    blockedRegions.forEach(el => el.inert = false);
+    loader.inert = true;
+    setTimeout(() => loader.remove(), 350);
+    if (!localStorage.getItem('copyrightAcknowledged')) openCopyrightPopup();
+  }
+  function recordImage(el, success) {
+    if (success) {
+      const entry = performance.getEntriesByName(el.currentSrc || el.src, 'resource').at(-1);
+      if (entry && typeof entry.transferSize === 'number') {
+        transferred += entry.transferSize;
+        timed++;
+      }
+    } else {
+      failed++;
+      console.warn('Gallery image unavailable:', el.src);
+    }
+    settled++;
+    if (loaderClosed) return;
+    refreshLoader();
+    if (settled === totalImages) {
+      loadUI('status').textContent = failed ? `Gallery ready · ${failed} unavailable` : 'Gallery ready';
+      setTimeout(closeGalleryLoader, 200);
+    }
+  }
+  const loaderTicker = setInterval(refreshLoader, 400);
+  const skipTimer = setTimeout(() => { loadUI('skip').hidden = false; }, 8000);
+  const loaderTimeout = setTimeout(closeGalleryLoader, 60000);
+  loadUI('skip').addEventListener('click', closeGalleryLoader);
+  refreshLoader();
+  if (!totalImages) setTimeout(closeGalleryLoader, 0);
+
   const grid = document.getElementById('gallery-grid');
   images.forEach((img, i) => {
     const item = document.createElement('div');
@@ -649,9 +794,12 @@ const images = imageNumbers.map(n => {
     item.dataset.index = i;
 
     const el = document.createElement('img');
-    el.src = img.src;
     el.alt = img.alt;
-    el.loading = 'lazy';
+    el.loading = 'eager';
+    el.decoding = 'async';
+    el.addEventListener('load', () => recordImage(el, true), { once: true });
+    el.addEventListener('error', () => recordImage(el, false), { once: true });
+    el.src = img.src;
     item.appendChild(el);
 
     const overlay = document.createElement('div');
@@ -854,12 +1002,7 @@ const images = imageNumbers.map(n => {
     if (e.target.id === 'copyright-popup') closeCopyrightPopup();
   });
 
-  // Show automatically on first visit (once per browser, not on every page load)
-  if (!localStorage.getItem('copyrightAcknowledged')) {
-    window.addEventListener('DOMContentLoaded', () => {
-      openCopyrightPopup();
-    });
-  }
+  // First-visit copyright popup is opened by closeGalleryLoader().
 </script>
 
 </body>
