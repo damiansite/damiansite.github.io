@@ -512,7 +512,6 @@
   // ================= GALLERY DATA =================
   // Images pulled from /images, named img1.jpg through img85.jpg.
   // 11 of them are "big" (2x2, featured with a title overlay); the rest are standard 1x1 tiles.
-  const total = 88;
   
   // The 11 featured image numbers, sorted ascending
   // Changed img3 to img9 (removed 3, added 9)
@@ -623,18 +622,23 @@
     96: { country: "Moldova", year: 2026 },
   };
   
-  const images = Array.from({ length: total }, (_, i) => {
-    const n = i + 1;
+  const imageNumbers = Object.keys(imageInfo)
+    .map(Number)
+    .sort((a, b) => a - b);
+
+const images = imageNumbers.map(n => {
     const size = bigImageNumbers.includes(n) ? '2x2' : '1x1';
+    const ext = n === 26 ? 'webp' : n >= 86 ? 'JPG' : 'jpg';
+
     return {
-      src: `images/img${n}.${n === 26 ? 'webp' : n >= 86 ? 'JPG' : 'jpg'}`,
-      alt: `Photo ${n}`,
-      title: featuredTitles[n] || null,
-      country: imageInfo[n].country,
-      year: imageInfo[n].year,
-      size
+        src: `images/img${n}.${ext}`,
+        alt: `Photo ${n}`,
+        title: featuredTitles[n] || null,
+        country: imageInfo[n].country,
+        year: imageInfo[n].year,
+        size
     };
-  });
+});
 
   const grid = document.getElementById('gallery-grid');
   images.forEach((img, i) => {
